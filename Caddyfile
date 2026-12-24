@@ -1,0 +1,4 @@
+{$ROSHD_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy roshd-api:8000
+}
