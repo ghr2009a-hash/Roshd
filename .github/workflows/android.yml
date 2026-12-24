@@ -1,3 +1,4 @@
+
 name: Build ROSHD APK
 
 on:
@@ -18,16 +19,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}
 
@@ -44,7 +45,7 @@ jobs:
         run: gradle assembleDebug -PROSHD_API_BASE_URL="$ROSHD_API_BASE_URL"
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: roshd-v2-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
