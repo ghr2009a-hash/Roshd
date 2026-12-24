@@ -101,7 +101,7 @@ class MainActivity : Activity() {
         )
 
         val scroll = ScrollView(this).apply {
-            isfillViewport = true
+            isFillViewport = true
         }
 
         page = LinearLayout(this).apply {
