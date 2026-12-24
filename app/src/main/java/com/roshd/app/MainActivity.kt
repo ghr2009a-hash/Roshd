@@ -101,7 +101,7 @@ class MainActivity : Activity() {
         )
 
         val scroll = ScrollView(this).apply {
-            fillViewport = true
+            isfillViewport = true
         }
 
         page = LinearLayout(this).apply {
@@ -363,7 +363,7 @@ class MainActivity : Activity() {
 
             val menuButton = button("⋮ گزینه‌های بیشتر") {
 
-                val popup = PopupMenu(this, it)
+                val popup = PopupMenu(this, findViewById<View>(android.R.id.content))
 
                 popup.menu.add("به‌روزرسانی اطلاعات")
                 popup.menu.add("بازبینی دوباره اطلاعات امروز/هفته")
