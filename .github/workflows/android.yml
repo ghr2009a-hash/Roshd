@@ -1,0 +1,52 @@
+name: Build ROSHD APK
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "21"
+  GRADLE_VERSION: "9.6.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Preserve ROSHD launcher icon
+        shell: bash
+        run: |
+          find app/src/main/res -type f \
+            \( -name 'ic_launcher.*' -o -name 'ic_launcher_round.*' \) \
+            ! -path 'app/src/main/res/mipmap-nodpi/*' -delete
+
+      - name: Build debug APK
+        env:
+          ROSHD_API_BASE_URL: ${{ secrets.ROSHD_API_BASE_URL }}
+        run: gradle assembleDebug -PROSHD_API_BASE_URL="$ROSHD_API_BASE_URL"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: roshd-v2-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
