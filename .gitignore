@@ -9,3 +9,5 @@ server/__pycache__/
 server/.env
 server/data/
 .env
+
+!app/roshd-debug.keystore
