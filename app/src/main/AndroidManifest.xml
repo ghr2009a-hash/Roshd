@@ -40,6 +40,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".BackupActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
