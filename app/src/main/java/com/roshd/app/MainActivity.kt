@@ -37,7 +37,7 @@ class MainActivity : Activity() {
     private lateinit var page: LinearLayout
     private lateinit var headerTitle: TextView
     private lateinit var nav: LinearLayout
-    private var selectedTab = 0
+    private var selectedTab = 1
     private var selectedDay = ""
     private var chartRange = 7
     private var chartType = "bar"
@@ -61,7 +61,7 @@ class MainActivity : Activity() {
     )
 
     private val palettes = listOf(
-        Palette("آرامش‌بخش", "آبی و سفید؛ روشن و آرام", 0xFFF1F6FD.toInt(), 0xFFFFFFFF.toInt(), 0xFF2469B5.toInt(), 0xFFDCEBFA.toInt(), 0xFF182A42.toInt(), 0xFF718096.toInt(), 0xFFDCE5F0.toInt()),
+        Palette("باغِ شب", "بنفش تیره با میوه‌های طلایی", 0xFF1B1438.toInt(), 0xFF2A2056.toInt(), 0xFF7C5CFF.toInt(), 0xFF3B2E74.toInt(), 0xFFF4EFFF.toInt(), 0xFFB5A9DD.toInt(), 0xFF46388A.toInt()),
         Palette("کلاسیک", "کرم و قهوه‌ای؛ گرم و اصیل", 0xFFF3EEE4.toInt(), 0xFFFFFCF6.toInt(), 0xFF88633E.toInt(), 0xFFE9DCC9.toInt(), 0xFF3B3027.toInt(), 0xFF87786A.toInt(), 0xFFE5D9C9.toInt()),
         Palette("مشکی", "تیره؛ ساده و مدرن", 0xFF111318.toInt(), 0xFF20232B.toInt(), 0xFF8BB8FF.toInt(), 0xFF303A4B.toInt(), 0xFFF2F4F8.toInt(), 0xFFB4BDCA.toInt(), 0xFF343A46.toInt()),
         Palette("بنفش", "لطیف؛ آرامش‌بخش و خاص", 0xFFF4F0FB.toInt(), 0xFFFFFFFF.toInt(), 0xFF8060B2.toInt(), 0xFFE8DDF7.toInt(), 0xFF302541.toInt(), 0xFF80758E.toInt(), 0xFFE5DDF0.toInt()),
@@ -72,6 +72,8 @@ class MainActivity : Activity() {
         get() = palettes[store.theme()]
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val savedTheme = RoshdStore(this).theme()
+        if (savedTheme == 0 || savedTheme == 2) setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
         store = RoshdStore(this)
         advisor = OfflineAdvisor(store)
@@ -228,7 +230,7 @@ class MainActivity : Activity() {
         window.statusBarColor = p.surface
         window.navigationBarColor = p.surface
 
-        if (store.theme() == 2) {
+        if (store.theme() == 0 || store.theme() == 2) {
             if (Build.VERSION.SDK_INT >= 23) {
                 window.decorView.systemUiVisibility = 0
             }
@@ -315,7 +317,11 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(15), dp(16), dp(15))
-            background = rounded(p.surface, 22, p.border)
+            background = rounded(p.surface, 8, p.border).apply {
+                val big = dp(38).toFloat()
+                val small = dp(8).toFloat()
+                cornerRadii = floatArrayOf(big, big, small, small, big, big, small, small)
+            }
             elevation = dp(2).toFloat()
             layoutDirection = if (rtl()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
@@ -533,7 +539,10 @@ class MainActivity : Activity() {
 
         when (index) {
             0 -> buildConsultation()
-            1 -> buildGrowth()
+            1 -> {
+                Garden.build(this, page, store) { renderTab(1) }
+                buildGrowth()
+            }
             2 -> buildProgress()
             3 -> buildHealth()
             4 -> buildTests()
