@@ -176,7 +176,7 @@ class MeasurementActivity : Activity() {
                 }
             ) {
                 startActivityForResult(
-                    Intent(this, PulseCameraActivity::class.java)
+                    Intent(this, HeartSensorActivity::class.java)
                         .putExtra("language", language),
                     REQ_CAMERA
                 )

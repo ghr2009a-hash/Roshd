@@ -83,6 +83,18 @@ object Garden {
         return n
     }
 
+    fun missing(s: RoshdStore): String? {
+        val d = s.todayKey()
+        if (s.language() != 0 || s.isRestDay(d)) return null
+        val list = listOfNotNull(
+            "کارهای امروز".takeIf { s.tasks(d).isEmpty() },
+            "ساعت خواب".takeIf { s.sleep(d).isBlank() },
+            "ساعت بیداری".takeIf { s.wake(d).isBlank() },
+            "حال امروز".takeIf { s.mood(d) < 0 },
+            "دقیقه‌ی مطالعه".takeIf { s.minutes(d) == 0 })
+        return if (list.isEmpty()) null else "⚠️ هنوز ثبت نکرده‌ای: " + list.joinToString("، ")
+    }
+
     fun build(a: Activity, page: LinearLayout, s: RoshdStore, refresh: () -> Unit) {
         fun t(fa: String, en: String) = if (s.language() == 2) en else fa
         fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
@@ -110,6 +122,20 @@ object Garden {
             setTextColor(if (s.theme() == 0 || s.theme() == 2) Color.WHITE else 0xFF1B1438.toInt())
         })
 
+        fun section(title: String) = add(TextView(a).apply {
+            text = title
+            textSize = 17f
+            setTextColor(0xFF4FE0B0.toInt())
+        })
+        missing(s)?.let { warning ->
+            add(TextView(a).apply { text = warning; setTextColor(0xFFFFC145.toInt()) })
+        }
+        section(t("📅 برنامه‌ریزی", "📅 Planning"))
+        add(button(t("امتحان‌ها، فعالیت‌ها و آلارم", "Exams, activities and alarms")) {
+            a.startActivity(Intent(a, PlannerActivity::class.java))
+        })
+        section(t("🌱 تمرکز و انگیزه", "🌱 Focus"))
+
         // The start time is stored, so the timer survives closing the app.
         val start = s.getLong("focus_start")
         if (start > 0) {
@@ -133,6 +159,10 @@ object Garden {
         })
 
         add(button(t("نامه به آینده", "Letter to the future")) { capsules(a, s, ::t) })
+        section(t("🎵 سرگرمی", "🎵 Fun"))
+        add(button(t("موسیقی", "Music")) { a.startActivity(Intent(a, MusicActivity::class.java)) })
+        section(t("👤 حساب و اطلاعات", "👤 Account and data"))
+        add(button(t("حساب کاربری", "Account")) { a.startActivity(Intent(a, AccountActivity::class.java)) })
         add(button(t("پشتیبان‌گیری و بازیابی", "Backup and restore")) {
             a.startActivity(Intent(a, BackupActivity::class.java))
         })

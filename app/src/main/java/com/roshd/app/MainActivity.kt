@@ -150,8 +150,8 @@ class MainActivity : Activity() {
         )
 
         val menuButton = TextView(this).apply {
-            text = "⋮"
-            textSize = 29f
+            text = "⚙"
+            textSize = 24f
             gravity = Gravity.CENTER
             setTextColor(p.primary)
             background = rounded(p.accent, 16)
@@ -188,7 +188,7 @@ class MainActivity : Activity() {
         }
 
         val names = (0..5).map { tabName(it) }
-        val icons = listOf("✦", "◷", "▥", "♥", "✓", "⚙")
+        val icons = listOf("💬", "🌱", "📊", "❤️", "📝", "⚙")
 
         for (i in 0..5) {
             val item = LinearLayout(this).apply {
@@ -220,6 +220,7 @@ class MainActivity : Activity() {
             nav.addView(item, LinearLayout.LayoutParams(0, dp(55), 1f))
         }
 
+        nav.getChildAt(5).visibility = View.GONE
         root.addView(nav, LinearLayout.LayoutParams(-1, dp(64)))
         setContentView(root)
         updateNav(icons, names)
@@ -355,6 +356,8 @@ class MainActivity : Activity() {
     private fun showMainMenu(anchor: View) {
         val popup = PopupMenu(this, anchor)
 
+        popup.menu.add(0, 5, 0, text("تنظیمات", "Settings", "الإعدادات"))
+
         popup.menu.add(
             0, 1, 0,
             text(
@@ -387,12 +390,23 @@ class MainActivity : Activity() {
                 2 -> confirmClearChat(false)
                 3 -> confirmClearChat(true)
                 4 -> editCardLayout()
+                5 -> { renderTab(5); updateNav(emptyList(), emptyList()) }
             }
             true
         }
 
         popup.show()
-    }    private fun confirmClearChat(online: Boolean) {
+    }    override fun onStart() {
+        super.onStart()
+        Music.start(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Music.stop()
+    }
+
+    private fun confirmClearChat(online: Boolean) {
         AlertDialog.Builder(this)
             .setTitle(text("پاک‌سازی تاریخچه", "Clear history", "مسح السجل"))
             .setMessage(text(
@@ -532,7 +546,13 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showHealthTab() {
+        nav.getChildAt(3).visibility =
+            if (store.getBoolean("health_enabled", true)) View.VISIBLE else View.GONE
+    }
+
     private fun renderTab(index: Int) {
+        showHealthTab()
         selectedTab = index
         page.removeAllViews()
         headerTitle.text = tabName(index)
@@ -546,7 +566,12 @@ class MainActivity : Activity() {
             2 -> buildProgress()
             3 -> buildHealth()
             4 -> buildTests()
-            else -> buildSettings()
+            else -> {
+                page.addView(actionButton(text("موسیقی", "Music", "الموسيقى"), {
+                    startActivity(Intent(this, MusicActivity::class.java))
+                }))
+                buildSettings()
+            }
         }
 
         updateSystemBars()
@@ -737,7 +762,7 @@ class MainActivity : Activity() {
         inputRow.addView(input, LinearLayout.LayoutParams(0, dp(52), 1f))
 
         val send = TextView(this).apply {
-            text = "🚀"
+            text = "↑"
             textSize = 23f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -759,10 +784,18 @@ class MainActivity : Activity() {
                     if (online) {
                         sendOnlineMessage(message, messages, scroll)
                     } else {
-                        val response = advisor.answer(message, selectedDay)
+                        val smart = AdviceBank.reply(message, store, selectedDay)
+                        val response = smart?.first ?: advisor.answer(message, selectedDay)
                         currentChat.add(ChatMessage(false, response))
                         store.saveChat(false, currentChat)
                         addMessageBubble(messages, currentChat.last())
+                        smart?.second?.forEach { option ->
+                            messages.addView(actionButton(option, {
+                                input.setText(option)
+                                this@apply.performClick()
+                            }))
+                            addGap(messages, 6)
+                        }
 
                         scroll.post {
                             scroll.fullScroll(View.FOCUS_DOWN)
@@ -780,6 +813,7 @@ class MainActivity : Activity() {
         )
 
         chatRoot.addView(inputRow)
+        Garden.missing(store)?.let { addMessageBubble(messages, ChatMessage(false, it)) }
         setContentView(chatRoot)
 
         if (online && RoshdConfig.ONLINE_CHAT_ENDPOINT.isBlank()) {
@@ -3797,6 +3831,7 @@ class MainActivity : Activity() {
                         "health_enabled",
                         health.isChecked
                     )
+                    showHealthTab()
 
                     store.saveBoolean(
                         "online_app_data_sharing",

@@ -17,12 +17,64 @@ class BackupActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (state != null) return
+        val items = arrayOf("ذخیره در فایل", "بازیابی از فایل", "ارسال به حساب آنلاین", "دریافت از حساب آنلاین")
         AlertDialog.Builder(this)
             .setTitle("پشتیبان‌گیری")
-            .setPositiveButton("ذخیره در فایل") { _, _ -> pick(Intent.ACTION_CREATE_DOCUMENT, 1) }
-            .setNegativeButton("بازیابی از فایل") { _, _ -> pick(Intent.ACTION_OPEN_DOCUMENT, 2) }
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> pick(Intent.ACTION_CREATE_DOCUMENT, 1)
+                    1 -> pick(Intent.ACTION_OPEN_DOCUMENT, 2)
+                    else -> cloud(i == 2)
+                }
+            }
             .setOnCancelListener { finish() }
             .show()
+    }
+
+    private fun export(): JSONObject {
+        val json = JSONObject()
+        prefs.all.filterKeys { !secret(it) }.forEach { (k, v) ->
+            val type = when (v) {
+                is Int -> "i"
+                is Long -> "l"
+                is Boolean -> "b"
+                is Float -> "f"
+                is String -> "s"
+                else -> return@forEach
+            }
+            json.put(k, JSONArray().put(type).put(v))
+        }
+        return json
+    }
+
+    private fun restore(json: JSONObject) {
+        val edit = prefs.edit()
+        json.keys().forEach { k ->
+            if (secret(k)) return@forEach
+            val item = json.getJSONArray(k)
+            when (item.getString(0)) {
+                "i" -> edit.putInt(k, item.getInt(1))
+                "l" -> edit.putLong(k, item.getLong(1))
+                "b" -> edit.putBoolean(k, item.getBoolean(1))
+                "f" -> edit.putFloat(k, item.getDouble(1).toFloat())
+                "s" -> edit.putString(k, item.getString(1))
+            }
+        }
+        check(edit.commit())
+    }
+
+    private fun cloud(upload: Boolean) {
+        val token = RoshdStore(this).authToken()
+        Thread {
+            val ok = runCatching {
+                if (upload) RoshdBackend.postJson("/v1/sync", JSONObject().put("data", export()), token)
+                else restore(RoshdBackend.getJson("/v1/sync", token).getJSONObject("data"))
+            }.isSuccess
+            runOnUiThread {
+                Toast.makeText(this, if (ok) "انجام شد" else "ناموفق؛ ورود و سرور را بررسی کن", Toast.LENGTH_LONG).show()
+                finish()
+            }
+        }.start()
     }
 
     private fun pick(action: String, code: Int) {
@@ -38,34 +90,11 @@ class BackupActivity : Activity() {
         if (result != RESULT_OK || uri == null) return finish()
         val ok = runCatching {
             if (code == 1) {
-                val json = JSONObject()
-                prefs.all.filterKeys { !secret(it) }.forEach { (k, v) ->
-                    val type = when (v) {
-                        is Int -> "i"
-                        is Long -> "l"
-                        is Boolean -> "b"
-                        is Float -> "f"
-                        is String -> "s"
-                        else -> return@forEach
-                    }
-                    json.put(k, JSONArray().put(type).put(v))
-                }
+                val json = export()
                 contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toString().toByteArray()) }
             } else {
                 val json = JSONObject(contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
-                val edit = prefs.edit()
-                json.keys().forEach { k ->
-                    if (secret(k)) return@forEach
-                    val item = json.getJSONArray(k)
-                    when (item.getString(0)) {
-                        "i" -> edit.putInt(k, item.getInt(1))
-                        "l" -> edit.putLong(k, item.getLong(1))
-                        "b" -> edit.putBoolean(k, item.getBoolean(1))
-                        "f" -> edit.putFloat(k, item.getDouble(1).toFloat())
-                        "s" -> edit.putString(k, item.getString(1))
-                    }
-                }
-                check(edit.commit())
+                restore(json)
             }
         }.isSuccess
         Toast.makeText(this, if (ok) "انجام شد" else "ناموفق بود", Toast.LENGTH_LONG).show()

@@ -318,10 +318,9 @@ class AccountActivity : Activity() {
         ) { body ->
 
             email = field(
-                tr("ایمیل", "Email", "البريد الإلكتروني"),
+                tr("شماره تلفن یا ایمیل", "Phone or email", "الهاتف أو البريد"),
                 store.userEmail(),
-                android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or
-                    android.text.InputType.TYPE_CLASS_TEXT
+                android.text.InputType.TYPE_CLASS_TEXT
             )
 
             password = field(
@@ -338,6 +337,13 @@ class AccountActivity : Activity() {
             body.addView(email)
             gap(body)
             body.addView(password)
+            gap(body)
+
+            body.addView(android.widget.Button(this).apply {
+                text = "ورود با گوگل"
+                isAllCaps = false
+                setOnClickListener { GoogleLogin.start(this@AccountActivity, store) }
+            })
             gap(body)
 
             status = textView(
