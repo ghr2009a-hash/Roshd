@@ -1,3 +1,4 @@
+
 name: Build ROSHD APK
 
 on:
@@ -24,7 +25,10 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        env:
+          ROSHD_API_BASE_URL: ${{ secrets.ROSHD_API_BASE_URL }}
+          ROSHD_GOOGLE_CLIENT_ID: ${{ secrets.ROSHD_GOOGLE_CLIENT_ID }}
+        run: gradle assembleDebug -PROSHD_API_BASE_URL="$ROSHD_API_BASE_URL" -PROSHD_GOOGLE_CLIENT_ID="$ROSHD_GOOGLE_CLIENT_ID"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
