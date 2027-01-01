@@ -357,6 +357,7 @@ class MainActivity : Activity() {
         val popup = PopupMenu(this, anchor)
 
         popup.menu.add(0, 5, 0, text("تنظیمات", "Settings", "الإعدادات"))
+        popup.menu.add(0, 6, 0, text("📡 چت نزدیک (بلوتوث)", "📡 Nearby chat (Bluetooth)", "📡 محادثة قريبة (بلوتوث)"))
 
         popup.menu.add(
             0, 1, 0,
@@ -390,6 +391,7 @@ class MainActivity : Activity() {
                 2 -> confirmClearChat(false)
                 3 -> confirmClearChat(true)
                 4 -> editCardLayout()
+                6 -> startActivity(Intent(this, BluetoothChatActivity::class.java))
                 5 -> { renderTab(5); updateNav(emptyList(), emptyList()) }
             }
             true
