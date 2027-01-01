@@ -785,11 +785,13 @@ class MainActivity : Activity() {
                         sendOnlineMessage(message, messages, scroll)
                     } else {
                         val smart = AdviceBank.reply(message, store, selectedDay)
-                        val response = smart?.first ?: advisor.answer(message, selectedDay)
+                        val urgent = smart?.first?.contains("اورژانس") == true
+                        val mine = if (urgent) null else MiniAI.answer(this@MainActivity, message)
+                        val response = mine ?: smart?.first ?: advisor.answer(message, selectedDay)
                         currentChat.add(ChatMessage(false, response))
                         store.saveChat(false, currentChat)
                         addMessageBubble(messages, currentChat.last())
-                        smart?.second?.forEach { option ->
+                        if (mine == null) smart?.second?.forEach { option ->
                             messages.addView(actionButton(option, {
                                 input.setText(option)
                                 this@apply.performClick()
