@@ -77,6 +77,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         store = RoshdStore(this)
         advisor = OfflineAdvisor(store)
+        watchCrashes()
         selectedDay = store.todayKey()
         chartType = when (store.getNumber("chart_type", 0)) {
             1 -> "pie"
@@ -99,6 +100,36 @@ class MainActivity : Activity() {
 
         buildShell()
         renderTab(selectedTab)
+    }
+
+    /** Saves the last crash to a file and shows it on the next start. */
+    private fun watchCrashes() {
+        val file = java.io.File(applicationContext.filesDir, "crash.txt")
+        if (file.exists()) {
+            val report = file.readText()
+            file.delete()
+            AlertDialog.Builder(this)
+                .setTitle("گزارش خطا")
+                .setMessage(report)
+                .setPositiveButton("کپی") { _, _ ->
+                    (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("crash", report))
+                }
+                .setNegativeButton("بستن", null)
+                .show()
+        }
+        if (crashHandlerSet) return
+        crashHandlerSet = true
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                file.writeText(
+                    "Android ${Build.VERSION.RELEASE}\n" +
+                        android.util.Log.getStackTraceString(error).take(3000)
+                )
+            }
+            previous?.uncaughtException(thread, error)
+        }
     }
 
     private fun dp(value: Int): Int =
@@ -4054,6 +4085,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private var crashHandlerSet = false
         private const val REQ_NOTE = 701
         private const val REQ_MEASUREMENT = 702
         private const val REQ_NOTIFICATIONS = 703
