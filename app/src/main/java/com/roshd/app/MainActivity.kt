@@ -181,8 +181,8 @@ class MainActivity : Activity() {
         )
 
         val menuButton = TextView(this).apply {
-            text = "⚙"
-            textSize = 24f
+            text = "⋮"
+            textSize = 29f
             gravity = Gravity.CENTER
             setTextColor(p.primary)
             background = rounded(p.accent, 16)
